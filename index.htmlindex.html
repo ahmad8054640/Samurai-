@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0a0a1a">
+    <title>Shadow Samurai: Yokai Chronicles - أسطورة الساموراي</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #0a0a1a;
+            font-family: 'Cairo', sans-serif;
+            touch-action: none;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            background: #0a0a1a;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        .touch-controls {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            display: none;
+            pointer-events: none;
+            z-index: 100;
+            padding: 15px 20px 30px 20px;
+        }
+
+        .touch-controls.active { display: block; }
+
+        .controls-wrapper {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            max-width: 800px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .dpad-area {
+            position: relative;
+            width: 160px;
+            height: 160px;
+            pointer-events: all;
+        }
+
+        .dpad-outer {
+            position: absolute;
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, rgba(30, 30, 60, 0.9), rgba(10, 10, 25, 0.95));
+            border: 2px solid rgba(0, 212, 255, 0.25);
+            box-shadow: 0 0 25px rgba(0, 212, 255, 0.1), inset 0 0 30px rgba(0, 0, 0, 0.5), 0 4px 15px rgba(0, 0, 0, 0.3);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .dpad-inner {
+            position: relative;
+            width: 110px;
+            height: 110px;
+        }
+
+        .dpad-btn {
+            position: absolute;
+            background: linear-gradient(145deg, rgba(45, 45, 75, 0.9), rgba(25, 25, 50, 0.95));
+            border: 1px solid rgba(0, 212, 255, 0.35);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: rgba(0, 212, 255, 0.7);
+            font-size: 22px;
+            cursor: pointer;
+            transition: all 0.08s;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+        }
+
+        .dpad-btn:active, .dpad-btn.pressed {
+            background: linear-gradient(145deg, rgba(0, 212, 255, 0.25), rgba(0, 100, 150, 0.3));
+            border-color: #00d4ff;
+            color: #fff;
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.4);
+            transform: scale(0.92);
+        }
+
+        .dpad-btn.left { left: 0; top: 32px; width: 40px; height: 46px; border-radius: 12px 0 0 12px; }
+        .dpad-btn.right { right: 0; top: 32px; width: 40px; height: 46px; border-radius: 0 12px 12px 0; }
+        .dpad-btn.up { top: 0; left: 32px; width: 46px; height: 40px; border-radius: 12px 12px 0 0; }
+        .dpad-btn.down { bottom: 0; left: 32px; width: 46px; height: 40px; border-radius: 0 0 12px 12px; }
+
+        .dpad-center {
+            position: absolute;
+            left: 32px;
+            top: 32px;
+            width: 46px;
+            height: 46px;
+            background: radial-gradient(circle, rgba(0, 212, 255, 0.15), rgba(0, 80, 120, 0.1));
+            border: 1px solid rgba(0, 212, 255, 0.25);
+            border-radius: 50%;
+        }
+
+        .action-area {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            pointer-events: all;
+            align-items: flex-end;
+        }
+
+        .action-row {
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+        }
+
+        .btn-jump {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 60, 100, 0.9), rgba(140, 0, 40, 0.95));
+            border: 2px solid rgba(255, 80, 120, 0.6);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.08s;
+            box-shadow: 0 0 25px rgba(255, 0, 64, 0.25), 0 6px 20px rgba(0, 0, 0, 0.4), inset 0 0 15px rgba(255, 255, 255, 0.08);
+            position: relative;
+        }
+
+        .btn-jump::after {
+            content: '';
+            position: absolute;
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            border: 1px dashed rgba(255, 255, 255, 0.15);
+            animation: rotate 12s linear infinite;
+        }
+
+        .btn-jump:active, .btn-jump.pressed {
+            background: radial-gradient(circle at 30% 30%, rgba(255, 100, 140, 1), rgba(180, 20, 70, 1));
+            transform: scale(0.9);
+            box-shadow: 0 0 35px rgba(255, 0, 64, 0.5), 0 3px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-jump .icon { font-size: 32px; margin-bottom: 1px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3)); }
+        .btn-jump .label { font-size: 10px; font-weight: 900; letter-spacing: 1px; opacity: 0.9; }
+
+        .btn-attack {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 200, 50, 0.9), rgba(160, 120, 0, 0.95));
+            border: 2px solid rgba(255, 215, 0, 0.6);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #1a1a00;
+            cursor: pointer;
+            transition: all 0.08s;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.25), 0 5px 15px rgba(0, 0, 0, 0.4);
+            margin-bottom: 8px;
+        }
+
+        .btn-attack:active, .btn-attack.pressed {
+            background: radial-gradient(circle at 30% 30%, rgba(255, 230, 100, 1), rgba(200, 160, 0, 1));
+            transform: scale(0.9);
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.5), 0 3px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-attack .icon { font-size: 28px; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.2)); }
+        .btn-attack .label { font-size: 9px; font-weight: 900; margin-top: 1px; }
+
+        .btn-range {
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, rgba(100, 200, 255, 0.9), rgba(0, 100, 200, 0.95));
+            border: 2px solid rgba(0, 212, 255, 0.6);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.08s;
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.25), 0 5px 15px rgba(0, 0, 0, 0.4);
+            margin-bottom: 12px;
+        }
+
+        .btn-range:active, .btn-range.pressed {
+            background: radial-gradient(circle at 30% 30%, rgba(150, 230, 255, 1), rgba(50, 150, 255, 1));
+            transform: scale(0.9);
+            box-shadow: 0 0 30px rgba(0, 212, 255, 0.5), 0 3px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-range .icon { font-size: 26px; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.2)); }
+        .btn-range .label { font-size: 8px; font-weight: 900; margin-top: 1px; }
+
+        .btn-pause {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 18px;
+            cursor: pointer;
+            margin-bottom: 16px;
+            backdrop-filter: blur(5px);
+        }
+
+        .btn-pause:active { background: rgba(255, 255, 255, 0.15); }
+
+        @keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(5, 5, 15, 0.95);
+            color: white;
+            z-index: 200;
+            transition: opacity 0.5s;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .screen.hidden { display: none; }
+        .story-screen { background: linear-gradient(180deg, #0a0a1a 0%, #1a0a2e 50%, #0a0a1a 100%); }
+
+        .story-content {
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+            animation: fadeInUp 1s ease-out;
+        }
+
+        .story-image {
+            width: 200px;
+            height: 200px;
+            margin: 0 auto 30px;
+            border-radius: 20px;
+            background: linear-gradient(135deg, #1a1a3a, #2a1a4a);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 80px;
+            box-shadow: 0 0 40px rgba(0, 212, 255, 0.3);
+            border: 2px solid rgba(0, 212, 255, 0.3);
+        }
+
+        .story-title {
+            font-size: clamp(24px, 5vw, 36px);
+            color: #00d4ff;
+            margin-bottom: 15px;
+            text-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+            font-weight: 900;
+        }
+
+        .story-text {
+            font-size: clamp(16px, 3vw, 20px);
+            line-height: 1.8;
+            color: #ccc;
+            margin-bottom: 30px;
+            padding: 0 10px;
+        }
+
+        .story-chapter {
+            display: inline-block;
+            background: rgba(0, 212, 255, 0.2);
+            color: #00d4ff;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 14px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(0, 212, 255, 0.3);
+        }
+
+        .btn {
+            padding: 15px 50px;
+            font-size: clamp(18px, 4vw, 22px);
+            background: linear-gradient(135deg, #00d4ff, #0088aa);
+            color: #000;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: 900;
+            transition: all 0.3s;
+            font-family: 'Cairo', sans-serif;
+            box-shadow: 0 4px 20px rgba(0, 212, 255, 0.4);
+            min-width: 200px;
+        }
+
+        .btn:hover, .btn:active {
+            transform: scale(1.05);
+            box-shadow: 0 6px 30px rgba(0, 212, 255, 0.6);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: #00d4ff;
+            border: 2px solid #00d4ff;
+            margin-top: 15px;
+        }
+
+        .btn-secondary:hover, .btn-secondary:active { background: rgba(0, 212, 255, 0.1); }
+
+        .btn-skip {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #aaa;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 8px 20px;
+            font-size: 14px;
+            border-radius: 20px;
+            cursor: pointer;
+        }
+
+        .tutorial-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 150;
+            display: none;
+        }
+
+        .tutorial-overlay.active { display: block; }
+
+        .tutorial-highlight {
+            position: absolute;
+            border: 3px solid #00d4ff;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+            animation: pulse 2s infinite;
+        }
+
+        .tutorial-text {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.9);
+            color: #00d4ff;
+            padding: 15px 20px;
+            border-radius: 10px;
+            font-size: 16px;
+            max-width: 250px;
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            text-align: center;
+        }
+
+        .story-progress {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            z-index: 300;
+        }
+
+        .story-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #00d4ff, #ff0040);
+            transition: width 0.5s;
+            width: 0%;
+        }
+
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulse { 0%, 100% { box-shadow: 0 0 20px rgba(0, 212, 255, 0.5); } 50% { box-shadow: 0 0 40px rgba(0, 212, 255, 0.8); } }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        .floating { animation: float 3s ease-in-out infinite; }
+
+        .ui-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #fff;
+            font-size: 16px;
+            pointer-events: none;
+            z-index: 50;
+            background: linear-gradient(180deg, rgba(0,0,0,0.5) 0%, transparent 100%);
+        }
+
+        .health-bar { display: flex; gap: 5px; }
+
+        .heart {
+            width: 24px;
+            height: 24px;
+            background: #ff0040;
+            clip-path: polygon(50% 0%, 61% 12%, 75% 12%, 85% 25%, 85% 45%, 50% 75%, 15% 45%, 15% 25%, 25% 12%, 39% 12%);
+            transition: all 0.3s;
+        }
+
+        .heart.empty { background: #444; opacity: 0.5; }
+        .heart.lost { animation: heartBreak 0.5s ease-out; }
+
+        @keyframes heartBreak { 0% { transform: scale(1); } 50% { transform: scale(1.5) rotate(15deg); } 100% { transform: scale(0) rotate(45deg); opacity: 0; } }
+
+        .score-display { font-weight: 900; color: #ffd700; font-size: 20px; text-shadow: 0 0 10px rgba(255, 215, 0, 0.5); }
+
+        .level-indicator {
+            background: rgba(0, 212, 255, 0.2);
+            color: #00d4ff;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            border: 1px solid rgba(0, 212, 255, 0.3);
+        }
+
+        .level-complete-screen .stars { display: flex; gap: 15px; margin: 20px 0; font-size: 50px; }
+        .star { opacity: 0.3; transition: all 0.5s; }
+        .star.earned { opacity: 1; animation: starPop 0.5s ease-out; }
+
+        @keyframes starPop { 0% { transform: scale(0) rotate(-180deg); } 50% { transform: scale(1.3) rotate(10deg); } 100% { transform: scale(1) rotate(0); } }
+
+        @media (max-width: 400px) {
+            .dpad-area { width: 140px; height: 140px; }
+            .dpad-outer { width: 140px; height: 140px; }
+            .dpad-inner { width: 95px; height: 95px; }
+            .dpad-btn.left, .dpad-btn.right { width: 34px; height: 40px; top: 27px; }
+            .dpad-btn.up, .dpad-btn.down { width: 40px; height: 34px; left: 27px; }
+            .dpad-center { width: 40px; height: 40px; left: 27px; top: 27px; }
+            .btn-jump { width: 78px; height: 78px; }
+            .btn-jump .icon { font-size: 28px; }
+            .btn-attack { width: 64px; height: 64px; }
+            .btn-attack .icon { font-size: 24px; }
+            .btn-range { width: 58px; height: 58px; }
+        }
+
+        @media (min-width: 768px) { .touch-controls { display: none !important; } }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+
+        <div class="ui-overlay" id="uiOverlay" style="display: none;">
+            <div class="health-bar" id="healthBar"></div>
+            <div class="level-indicator" id="levelIndicator">المستوى 1</div>
+            <div class="score-display">💰 <span id="score">0</span></div>
+        </div>
+
+        <div class="touch-controls" id="touchControls">
+            <div class="controls-wrapper">
+                <div class="dpad-area">
+                    <div class="dpad-outer">
+                        <div class="dpad-inner">
+                            <div class="dpad-btn up" id="btnUp">▲</div>
+                            <div class="dpad-btn left" id="btnLeft">◀</div>
+                            <div class="dpad-center"></div>
+                            <div class="dpad-btn right" id="btnRight">▶</div>
+                            <div class="dpad-btn down" id="btnDown">▼</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="action-area">
+                    <div class="btn-pause" id="btnPause">⏸</div>
+                    <div class="action-row">
+                        <div class="btn-range" id="btnRange">
+                            <span class="icon">🎯</span>
+                            <span class="label">بعيد</span>
+                        </div>
+                        <div class="btn-attack" id="btnAttack">
+                            <span class="icon">⚔️</span>
+                            <span class="label">هجوم</span>
+                        </div>
+                        <div class="btn-jump" id="btnJump">
+                            <span class="icon">⬆</span>
+                            <span class="label">قفز</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="story-progress" id="storyProgress" style="display: none;">
+            <div class="story-progress-bar" id="storyProgressBar"></div>
+        </div>
+
+        <div class="screen story-screen" id="storyScreen">
+            <div class="story-content" id="storyContent"></div>
+            <button class="btn-skip" id="btnSkip" onclick="skipStory()">تخطي القصة</button>
+        </div>
+
+        <div class="screen" id="tutorialScreen">
+            <div class="story-content">
+                <div class="story-title">🎮 كيفية اللعب</div>
+                <div class="story-text" style="text-align: right;">
+                    <div style="margin: 15px 0; padding: 15px; background: rgba(255,255,255,0.05); border-radius: 10px; border-right: 3px solid #00d4ff;">
+                        <strong style="color: #00d4ff;">◀ ▶</strong> - تحرك يميناً ويساراً
+                    </div>
+                    <div style="margin: 15px 0; padding: 15px; background: rgba(255,255,255,0.05); border-radius: 10px; border-right: 3px solid #ff0040;">
+                        <strong style="color: #ff0040;">⬆ / زر القفز الأحمر</strong> - قفز (اضغط مرتين للقفز المزدوج!)
+                    </div>
+                    <div style="margin: 15px 0; padding: 15px; background: rgba(255,255,255,0.05); border-radius: 10px; border-right: 3px solid #ffd700;">
+                        <strong style="color: #ffd700;">⚔️ / زر الهجوم الذهبي</strong> - هجوم كاتانا قريب
+                    </div>
+                    <div style="margin: 15px 0; padding: 15px; background: rgba(255,255,255,0.05); border-radius: 10px; border-right: 3px solid #00bfff;">
+                        <strong style="color: #00bfff;">🎯 / زر الهجوم الأزرق</strong> - شوريكين/سهم عن بعد
+                    </div>
+                    <div style="margin: 15px 0; padding: 15px; background: rgba(255,255,255,0.05); border-radius: 10px; border-right: 3px solid #00ff88;">
+                        <strong style="color: #00ff88;">🌀</strong> - اهزم البوس أولاً ثم وصل إلى البوابة
+                    </div>
+                </div>
+                <button class="btn" onclick="startTutorial()">فهمت!</button>
+                <button class="btn btn-secondary" onclick="skipTutorial()">تخطي الشرح</button>
+            </div>
+        </div>
+
+        <div class="screen" id="startScreen">
+            <div class="story-content">
+                <div class="story-image floating">🥷</div>
+                <div class="story-title">Shadow Samurai</div>
+                <div class="story-title" style="font-size: 20px; color: #ff0040;">Yokai Chronicles</div>
+                <div class="story-text">أسطورة الساموراي ضد الوحوش اليابانية</div>
+                <button class="btn" onclick="showStory()">ابدأ الرحلة</button>
+                <button class="btn btn-secondary" onclick="skipStory()">العب مباشرة</button>
+            </div>
+        </div>
+
+        <div class="screen level-complete-screen hidden" id="levelCompleteScreen">
+            <div class="story-content">
+                <div class="story-title" style="color: #00ff88;">✨ مستوى مكتمل!</div>
+                <div class="stars" id="starsContainer">
+                    <span class="star" id="star1">⭐</span>
+                    <span class="star" id="star2">⭐</span>
+                    <span class="star" id="star3">⭐</span>
+                </div>
+                <div class="story-text" id="levelScore">النقاط: 0</div>
+                <div class="story-text" id="levelStory" style="font-size: 16px; color: #888;"></div>
+                <button class="btn" onclick="nextLevel()">المستوى التالي</button>
+            </div>
+        </div>
+
+        <div class="screen hidden" id="gameOverScreen">
+            <div class="story-content">
+                <div class="story-image" style="font-size: 60px;">💀</div>
+                <div class="story-title" style="color: #ff0040;">انتهت اللعبة</div>
+                <div class="story-text" id="finalScore">النقاط: 0</div>
+                <button class="btn" onclick="restartGame()">إعادة المحاولة</button>
+                <button class="btn btn-secondary" onclick="showMainMenu()">القائمة الرئيسية</button>
+            </div>
+        </div>
+
+        <div class="screen hidden" id="victoryScreen">
+            <div class="story-content">
+                <div class="story-image" style="font-size: 60px;">🏆</div>
+                <div class="story-title" style="color: #ffd700;">انتصار!</div>
+                <div class="story-text" id="victoryText"></div>
+                <div class="story-text" id="victoryScore" style="color: #ffd700; font-size: 24px;"></div>
+                <button class="btn" onclick="restartGame()">لعب من جديد</button>
+            </div>
+        </div>
+
+        <div class="tutorial-overlay" id="tutorialOverlay">
+            <div class="tutorial-highlight" id="tutorialHighlight"></div>
+            <div class="tutorial-text" id="tutorialText"></div>
+        </div>
+    </div>
+
+    <script>
+
+                return a.life > 0;
+            });
+
+            if (screenShake > 0) screenShake *= 0.9;
+            if (screenShake < 0.5) screenShake = 0;
+        }
+
+        function updateCamera() {
+            const targetX = player.x - GAME_WIDTH / 2 + player.width / 2;
+            camera.x += (targetX - camera.x) * 0.1;
+            camera.x = Math.max(0, Math.min(camera.x, currentLevelData.width - GAME_WIDTH));
+        }
+
+        // ==================== RENDERING ====================
+        function drawPixelRect(x, y, w, h, color) {
+            ctx.fillStyle = color;
+            ctx.fillRect(Math.floor(x), Math.floor(y), w, h);
+        }
+
+        // ==================== PROFESSIONAL SAMURAI PLAYER ====================
+        function drawPlayer() {
+            const x = player.x - camera.x;
+            const y = player.y - camera.y;
+            const shakeX = (Math.random() - 0.5) * screenShake;
+            const shakeY = (Math.random() - 0.5) * screenShake;
+
+            // Trail effect
+            player.trail.forEach(t => {
+                const tx = t.x - camera.x + shakeX;
+                const ty = t.y - camera.y + shakeY;
+                ctx.globalAlpha = t.life * 0.3;
+                ctx.fillStyle = '#00d4ff';
+                ctx.fillRect(tx - 8, ty - 8, 16, 16);
+            });
+            ctx.globalAlpha = 1;
+
+            // Shadow
+            ctx.fillStyle = 'rgba(0,0,0,0.3)';
+            ctx.fillRect(x + 8 + shakeX, y + 44 + shakeY, 20, 6);
+
+            const flash = player.invincible > 0 && Math.floor(player.invincible / 6) % 2 === 0;
+            if (flash) ctx.globalAlpha = 0.4;
+
+            const bounce = Math.sin(player.anim) * 2;
+            const px = x + shakeX;
+            const py = y + bounce + shakeY;
+
+            // === DETAILED SAMURAI ===
+            // Legs (detailed with armor plates)
+            const legOffset = Math.abs(player.vx) > 0.5 ? Math.sin(player.anim * 2) * 5 : 0;
+
+            // Left leg
+            drawPixelRect(px + 6, py + 28 + legOffset, 8, 14, '#1a1a2e');
+            drawPixelRect(px + 7, py + 30 + legOffset, 6, 10, '#2a2a3e');
+            // Right leg
+            drawPixelRect(px + 22, py + 28 - legOffset, 8, 14, '#1a1a2e');
+            drawPixelRect(px + 23, py + 30 - legOffset, 6, 10, '#2a2a3e');
+
+            // Boots (tabi-style)
+            drawPixelRect(px + 6, py + 40 + legOffset, 10, 5, '#f5f5dc');
+            drawPixelRect(px + 22, py + 40 - legOffset, 10, 5, '#f5f5dc');
+            drawPixelRect(px + 8, py + 42 + legOffset, 6, 2, '#333');
+            drawPixelRect(px + 24, py + 42 - legOffset, 6, 2, '#333');
+
+            // Torso (samurai armor - dou)
+            drawPixelRect(px + 6, py + 10, 24, 20, '#2a2a3a');
+            drawPixelRect(px + 8, py + 12, 20, 16, '#3a3a4a');
+
+            // Armor plates (kozane)
+            drawPixelRect(px + 10, py + 14, 16, 2, '#4a4a5a');
+            drawPixelRect(px + 10, py + 18, 16, 2, '#4a4a5a');
+            drawPixelRect(px + 10, py + 22, 16, 2, '#4a4a5a');
+
+            // Gold trim
+            drawPixelRect(px + 8, py + 12, 20, 1, '#ffd700');
+            drawPixelRect(px + 8, py + 26, 20, 1, '#ffd700');
+
+            // Sash (obi)
+            drawPixelRect(px + 8, py + 24, 20, 4, '#ff0040');
+            drawPixelRect(px + 10, py + 25, 16, 2, '#cc0030');
+
+            // Head
+            drawPixelRect(px + 12, py + 2, 12, 10, '#f5d0b0');
+
+            // Hair (topknot)
+            drawPixelRect(px + 14, py, 8, 4, '#1a1a1a');
+            drawPixelRect(px + 15, py - 2, 6, 3, '#1a1a1a');
+
+            // Headband (hachimaki)
+            drawPixelRect(px + 10, py + 4, 16, 3, '#fff');
+            drawPixelRect(px + 12, py + 5, 12, 1, '#ff0040');
+
+            // Headband flowing
+            const headbandWave = Math.sin(player.anim * 3) * 4;
+            drawPixelRect(
+                px + (player.facing === 1 ? -4 + headbandWave : 28 - headbandWave),
+                py + 4, 14, 3, '#fff'
+            );
+            drawPixelRect(
+                px + (player.facing === 1 ? -2 + headbandWave : 30 - headbandWave),
+                py + 5, 10, 1, '#ff0040'
+            );
+
+            // Eyes (determined)
+            const eyeX = player.facing === 1 ? px + 20 : px + 12;
+            drawPixelRect(eyeX, py + 6, 3, 3, '#00d4ff');
+            drawPixelRect(eyeX + 1, py + 7, 1, 1, '#fff');
+
+            // Eyebrows
+            drawPixelRect(px + 10, py + 4, 5, 1, '#1a1a1a');
+            drawPixelRect(px + 21, py + 4, 5, 1, '#1a1a1a');
+
+            // Mouth
+            drawPixelRect(px + 16, py + 10, 4, 1, '#8b4513');
+
+            // === KATANA (DETAILED) ===
+            const swordX = player.facing === 1 ? px + 28 : px - 10;
+
+            // Sword glow when attacking
+            if (player.swordGlow > 0) {
+                ctx.shadowColor = '#ffd700';
+                ctx.shadowBlur = 20;
+            }
+
+            // Saya (scabbard) on back
+            if (player.facing === -1) {
+                drawPixelRect(px + 2, py + 14, 4, 20, '#1a0a0a');
+                drawPixelRect(px + 3, py + 15, 2, 18, '#2a1a1a');
+            }
+
+            // Handle (tsuka)
+            drawPixelRect(swordX + 3, py + 14, 4, 10, '#3a1a0a');
+            drawPixelRect(swordX + 3, py + 16, 4, 1, '#ffd700');
+            drawPixelRect(swordX + 3, py + 18, 4, 1, '#ffd700');
+            drawPixelRect(swordX + 3, py + 20, 4, 1, '#ffd700');
+
+            // Guard (tsuba)
+            drawPixelRect(swordX + 1, py + 12, 8, 2, '#ffd700');
+            drawPixelRect(swordX + 2, py + 11, 6, 1, '#c0a000');
+
+            // Blade (ha)
+            drawPixelRect(swordX + 3, py + 2, 2, 10, '#e0e0e0');
+            drawPixelRect(swordX + 4, py + 2, 1, 10, '#fff');
+
+            // Blade shine
+            if (player.swordGlow > 0) {
+                drawPixelRect(swordX + 3, py + 2, 2, 10, `rgba(255, 215, 0, ${player.swordGlow / 10})`);
+            }
+
+            ctx.shadowBlur = 0;
+
+            // Cape (haori)
+            const capeWave = Math.sin(player.anim * 2) * 3;
+            drawPixelRect(
+                px + (player.facing === 1 ? -2 + capeWave : 26 - capeWave),
+                py + 10, 12, 6, '#1a1a2a'
+            );
+            drawPixelRect(
+                px + (player.facing === 1 ? -1 + capeWave : 27 - capeWave),
+                py + 11, 10, 2, '#2a2a3a'
+            );
+
+            // Attack cooldown indicator
+            if (player.rangeCooldown > 0) {
+                ctx.fillStyle = 'rgba(0, 191, 255, 0.3)';
+                ctx.fillRect(px, py - 12, 36 * (1 - player.rangeCooldown / 45), 4);
+            }
+
+            ctx.globalAlpha = 1;
+        }
+
+        // ==================== ENHANCED ATTACK EFFECTS ====================
+        function drawAttackEffects() {
+            attackEffects.forEach(a => {
+                const x = a.x - camera.x;
+                const y = a.y - camera.y;
+
+                ctx.strokeStyle = '#ffd700';
+                ctx.lineWidth = 4;
+                ctx.shadowColor = '#ffd700';
+                ctx.shadowBlur = 15;
+                ctx.beginPath();
+
+                if (a.facing === 1) {
+                    ctx.moveTo(x, y + 20);
+                    ctx.quadraticCurveTo(x + 25, y + 5, x + 40, y + 15);
+                    ctx.quadraticCurveTo(x + 35, y + 25, x + 20, y + 30);
+                    ctx.quadraticCurveTo(x + 10, y + 25, x, y + 20);
+                } else {
+                    ctx.moveTo(x + 40, y + 20);
+                    ctx.quadraticCurveTo(x + 15, y + 5, x, y + 15);
+                    ctx.quadraticCurveTo(x + 5, y + 25, x + 20, y + 30);
+                    ctx.quadraticCurveTo(x + 30, y + 25, x + 40, y + 20);
+                }
+                ctx.stroke();
+
+                ctx.fillStyle = 'rgba(255, 215, 0, 0.2)';
+                ctx.fill();
+                ctx.shadowBlur = 0;
+
+                // Spark particles
+                for (let i = 0; i < 3; i++) {
+                    const sx = x + (a.facing === 1 ? 20 + Math.random() * 20 : Math.random() * 20);
+                    const sy = y + 10 + Math.random() * 20;
+                    ctx.fillStyle = '#ffd700';
+                    ctx.fillRect(sx, sy, 2, 2);
+                }
+            });
+        }
+
+        // ==================== ENHANCED ENEMIES (YOKAI) ====================
+        function drawEnemies() {
+            currentLevelData.enemies.forEach(e => {
+                if (e.dead) return;
+
+                const x = e.x - camera.x;
+                const y = e.y - camera.y;
+                if (x + 50 < 0 || x - 10 > GAME_WIDTH) return;
+
+                const enemyType = ENEMY_TYPES[e.type] || ENEMY_TYPES.GOBLIN;
+
+                // Shadow
+                ctx.fillStyle = 'rgba(0,0,0,0.3)';
+                ctx.fillRect(x + 4, y + e.h - 4, e.w - 8, 6);
+
+                // Draw enemy based on type using custom draw function
+                if (enemyType.draw) {
+                    enemyType.draw(x, y, e.w, e.h, e.dir);
+                }
+
+                // HP bar for enemies with > 1 HP
+                if (e.hp > 1) {
+                    const maxHp = enemyType.hp;
+                    drawPixelRect(x + 2, y - 8, e.w - 4, 4, '#333');
+                    drawPixelRect(x + 3, y - 7, (e.w - 6) * (e.hp / maxHp), 2, '#00ff00');
+                }
+            });
+        }
+
+        // ==================== BOSS RENDERING (HIGH QUALITY) ====================
+        function drawBoss() {
+            if (!currentLevelData.boss || currentLevelData.boss.dead) return;
+
+            const b = currentLevelData.boss;
+            const x = b.x - camera.x;
+            const y = b.y - camera.y;
+
+            if (x + 100 < 0 || x - 20 > GAME_WIDTH) return;
+
+            const pulse = Math.sin(Date.now() / 300) * 0.2 + 0.8;
+
+            // Boss shadow
+            ctx.fillStyle = 'rgba(0,0,0,0.4)';
+            ctx.fillRect(x + 10, y + b.h - 8, b.w - 20, 12);
+
+            // Boss glow
+            ctx.shadowColor = '#ff0040';
+            ctx.shadowBlur = 20 * pulse;
+
+            switch(b.type) {
+                case 'GOBLIN_KING':
+                    // Giant goblin with crown
+                    drawPixelRect(x + 8, y + 16, b.w - 16, b.h - 16, '#2a5a2a');
+                    drawPixelRect(x + 10, y + 18, b.w - 20, b.h - 20, '#3a6a3a');
+                    // Crown
+                    drawPixelRect(x + 16, y, b.w - 32, 8, '#ffd700');
+                    drawPixelRect(x + 20, y - 4, 4, 8, '#ffd700');
+                    drawPixelRect(x + b.w - 24, y - 4, 4, 8, '#ffd700');
+                    drawPixelRect(x + b.w/2 - 2, y - 6, 4, 10, '#ffd700');
+                    // Crown jewels
+                    drawPixelRect(x + 21, y - 2, 2, 2, '#ff0000');
+                    drawPixelRect(x + b.w - 23, y - 2, 2, 2, '#ff0000');
+                    drawPixelRect(x + b.w/2 - 1, y - 4, 2, 2, '#00ff00');
+                    // Eyes (angry)
+                    drawPixelRect(x + 16, y + 24, 8, 8, '#ff6600');
+                    drawPixelRect(x + b.w - 24, y + 24, 8, 8, '#ff6600');
+                    drawPixelRect(x + 18, y + 26, 4, 4, '#000');
+                    drawPixelRect(x + b.w - 22, y + 26, 4, 4, '#000');
+                    // Eyebrows
+                    drawPixelRect(x + 14, y + 22, 10, 2, '#1a1a1a');
+                    drawPixelRect(x + b.w - 24, y + 22, 10, 2, '#1a1a1a');
+                    // Mouth
+                    drawPixelRect(x + 16, y + 40, b.w - 32, 8, '#000');
+                    drawPixelRect(x + 20, y + 42, 4, 4, '#fff');
+                    drawPixelRect(x + b.w - 24, y + 42, 4, 4, '#fff');
+                    // Scepter
+                    drawPixelRect(x + b.w - 4, y + 20, 6, 40, '#8b4513');
+                    drawPixelRect(x + b.w - 6, y + 16, 10, 8, '#ffd700');
+                    drawPixelRect(x + b.w - 4, y + 18, 6, 4, '#ff0000');
+                    break;
+
+                case 'ICE_DRAGON':
+                    // Dragon body
+                    drawPixelRect(x + 8, y + 20, b.w - 16, b.h - 20, '#1a3a5a');
+                    drawPixelRect(x + 10, y + 22, b.w - 20, b.h - 24, '#2a4a6a');
+                    // Scales
+                    for (let i = 0; i < b.w - 20; i += 8) {
+                        drawPixelRect(x + 10 + i, y + 24, 4, 2, '#3a5a7a');
+                    }
+                    // Wings
+                    drawPixelRect(x - 20, y + 20, 30, 50, '#2a5a8a');
+                    drawPixelRect(x + b.w - 10, y + 20, 30, 50, '#2a5a8a');
+                    // Wing membranes
+                    drawPixelRect(x - 18, y + 22, 26, 46, '#1a4a7a');
+                    drawPixelRect(x + b.w - 8, y + 22, 26, 46, '#1a4a7a');
+                    // Wing bones
+                    drawPixelRect(x - 16, y + 24, 4, 42, '#3a7aaa');
+                    drawPixelRect(x + b.w - 6, y + 24, 4, 42, '#3a7aaa');
+                    // Head
+                    drawPixelRect(x + 16, y, b.w - 32, 24, '#1a3a5a');
+                    drawPixelRect(x + 18, y + 2, b.w - 36, 20, '#2a4a6a');
+                    // Horns
+                    drawPixelRect(x + 12, y - 8, 6, 16, '#c0c0c0');
+                    drawPixelRect(x + b.w - 18, y - 8, 6, 16, '#c0c0c0');
+                    drawPixelRect(x + 13, y - 10, 4, 4, '#e0e0e0');
+                    drawPixelRect(x + b.w - 17, y - 10, 4, 4, '#e0e0e0');
+                    // Eyes (ice blue)
+                    drawPixelRect(x + 20, y + 8, 8, 8, '#00ffff');
+                    drawPixelRect(x + b.w - 28, y + 8, 8, 8, '#00ffff');
+                    drawPixelRect(x + 22, y + 10, 4, 4, '#fff');
+                    drawPixelRect(x + b.w - 26, y + 10, 4, 4, '#fff');
+                    // Mouth (breath)
+                    drawPixelRect(x + 20, y + 20, b.w - 40, 6, '#000');
+                    // Ice breath particles
+                    if (Math.random() < 0.5) {
+                        createParticles(x + b.w/2, y + 24, 2, '#00ffff');
+                    }
+                    // Tail
+                    drawPixelRect(x + b.w/2 - 4, y + b.h - 8, 8, 16, '#1a3a5a');
+                    drawPixelRect(x + b.w/2 - 2, y + b.h + 4, 4, 8, '#2a5a8a');
+                    break;
+
+                case 'DARK_LORD':
+                    // Dark figure with cape
+                    drawPixelRect(x + 12, y + 16, b.w - 24, b.h - 16, '#0a0a0a');
+                    drawPixelRect(x + 14, y + 18, b.w - 28, b.h - 20, '#1a1a1a');
+                    // Cape
+                    drawPixelRect(x - 8, y + 20, 24, 60, '#1a001a');
+                    drawPixelRect(x + b.w - 16, y + 20, 24, 60, '#1a001a');
+                    drawPixelRect(x - 6, y + 22, 20, 56, '#2a002a');
+                    drawPixelRect(x + b.w - 14, y + 22, 20, 56, '#2a002a');
+                    // Helmet
+                    drawPixelRect(x + 16, y, b.w - 32, 20, '#2a2a2a');
+                    drawPixelRect(x + 18, y + 2, b.w - 36, 16, '#3a3a3a');
+                    // Horns (large)
+                    drawPixelRect(x + 8, y - 12, 8, 20, '#1a1a1a');
+                    drawPixelRect(x + b.w - 16, y - 12, 8, 20, '#1a1a1a');
+                    drawPixelRect(x + 9, y - 14, 6, 6, '#ff0000');
+                    drawPixelRect(x + b.w - 15, y - 14, 6, 6, '#ff0000');
+                    // Eyes (deep red)
+                    drawPixelRect(x + 24, y + 8, 10, 6, '#ff0000');
+                    drawPixelRect(x + b.w - 34, y + 8, 10, 6, '#ff0000');
+                    ctx.shadowColor = '#ff0000';
+                    ctx.shadowBlur = 15;
+                    drawPixelRect(x + 26, y + 10, 6, 2, '#fff');
+                    drawPixelRect(x + b.w - 32, y + 10, 6, 2, '#fff');
+                    // Mouth
+                    drawPixelRect(x + 24, y + 20, b.w - 48, 4, '#000');
+                    drawPixelRect(x + 26, y + 21, b.w - 52, 2, '#ff0000');
+                    // Dark aura particles
+                    if (Math.random() < 0.7) {
+                        createParticles(x + Math.random() * b.w, y + Math.random() * b.h, 1, '#660066');
+                    }
+                    // Armor details
+                    drawPixelRect(x + 20, y + 30, b.w - 40, 2, '#4a004a');
+                    drawPixelRect(x + 20, y + 40, b.w - 40, 2, '#4a004a');
+                    break;
+            }
+
+            ctx.shadowBlur = 0;
+
+            // Boss HP bar (large)
+            const hpBarWidth = b.w + 20;
+            const hpBarX = x - 10;
+            const hpBarY = y - 20;
+            drawPixelRect(hpBarX, hpBarY, hpBarWidth, 10, '#333');
+            drawPixelRect(hpBarX + 2, hpBarY + 2, (hpBarWidth - 4) * (b.hp / b.maxHp), 6, '#ff0040');
+
+            // Boss name
+            ctx.fillStyle = '#ff0040';
+            ctx.font = 'bold 12px Cairo';
+            ctx.textAlign = 'center';
+            ctx.fillText(b.type.replace('_', ' '), x + b.w/2, hpBarY - 5);
+            ctx.textAlign = 'start';
+        }
+
+        // ==================== ENHANCED TRAPS ====================
+        function drawSpikes() {
+            currentLevelData.spikes.forEach(s => {
+                const x = s.x - camera.x;
+                const y = s.y - camera.y;
+                if (x + s.w < 0 || x > GAME_WIDTH) return;
+
+                // Metal base
+                drawPixelRect(x, y + s.h - 4, s.w, 4, '#444');
+                drawPixelRect(x + 2, y + s.h - 6, s.w - 4, 2, '#555');
+
+                // Spikes
+                for (let i = 0; i < s.w; i += 12) {
+                    const spikeHeight = 16 + Math.sin(Date.now() / 500 + i) * 4;
+
+                    // Spike body
+                    ctx.fillStyle = '#777';
+                    ctx.beginPath();
+                    ctx.moveTo(x + i, y + s.h);
+                    ctx.lineTo(x + i + 6, y + s.h - spikeHeight);
+                    ctx.lineTo(x + i + 12, y + s.h);
+                    ctx.fill();
+
+                    // Spike highlight
+                    ctx.fillStyle = '#999';
+                    ctx.beginPath();
+                    ctx.moveTo(x + i + 2, y + s.h);
+                    ctx.lineTo(x + i + 6, y + s.h - spikeHeight + 4);
+                    ctx.lineTo(x + i + 10, y + s.h);
+                    ctx.fill();
+
+                    // Glowing tip
+                    ctx.fillStyle = '#ff0040';
+                    ctx.beginPath();
+                    ctx.moveTo(x + i + 4, y + s.h - spikeHeight + 4);
+                    ctx.lineTo(x + i + 6, y + s.h - spikeHeight);
+                    ctx.lineTo(x + i + 8, y + s.h - spikeHeight + 4);
+                    ctx.fill();
+
+                    // Glow effect
+                    ctx.shadowColor = '#ff0040';
+                    ctx.shadowBlur = 5;
+                    ctx.fillStyle = 'rgba(255, 0, 64, 0.3)';
+                    ctx.beginPath();
+                    ctx.arc(x + i + 6, y + s.h - spikeHeight, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                }
+            });
+        }
+
+        // ==================== OTHER RENDERING ====================
+        function drawPlatforms() {
+            currentLevelData.platforms.forEach(p => {
+                const x = p.x - camera.x;
+                const y = p.y - camera.y;
+                if (x + p.w < 0 || x > GAME_WIDTH) return;
+
+                drawPixelRect(x, y, p.w, p.h, '#4a4a6a');
+                drawPixelRect(x, y, p.w, 4, '#6a6a8a');
+                drawPixelRect(x, y + p.h - 4, p.w, 4, '#2a2a4a');
+                drawPixelRect(x, y, 4, p.h, '#3a3a5a');
+                drawPixelRect(x + p.w - 4, y, 4, p.h, '#3a3a5a');
+
+                for (let i = 8; i < p.w - 8; i += 20) {
+                    drawPixelRect(x + i, y + 8, 4, 4, '#5a5a7a');
+                }
+            });
+        }
+
+        function drawGround() {
+            const groundY = currentLevelData.groundY - camera.y;
+            if (groundY < -50 || groundY > GAME_HEIGHT + 50) return;
+
+            drawPixelRect(0, groundY, GAME_WIDTH, 32, '#2a2a3a');
+            drawPixelRect(0, groundY, GAME_WIDTH, 4, '#3a8a5a');
+
+            for (let i = 0; i < GAME_WIDTH; i += 40) {
+                const offset = (i + Math.floor(camera.x)) % 40;
+                drawPixelRect(i - offset, groundY + 8, 20, 4, '#3a3a4a');
+                drawPixelRect(i + 10 - offset, groundY + 20, 20, 4, '#3a3a4a');
+            }
+        }
+
+        function drawCoins() {
+            currentLevelData.coins.forEach(c => {
+                if (c.collected) return;
+
+                const x = c.x - camera.x;
+                const y = c.y - camera.y + Math.sin(Date.now() / 200 + c.x) * 4;
+                if (x + 30 < 0 || x - 10 > GAME_WIDTH) return;
+
+                ctx.fillStyle = 'rgba(255, 215, 0, 0.3)';
+                ctx.beginPath();
+                ctx.arc(x + 10, y + 10, 14, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#ffd700';
+                ctx.beginPath();
+                ctx.arc(x + 10, y + 10, 8, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#ffec8b';
+                ctx.beginPath();
+                ctx.arc(x + 7, y + 7, 3, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+
+        function drawPortal() {
+            if (currentLevelData.boss && !currentLevelData.boss.dead && !bossDefeated) {
+                const p = currentLevelData.portal;
+                const x = p.x - camera.x;
+                const y = p.y - camera.y;
+
+                ctx.fillStyle = 'rgba(255, 0, 0, 0.3)';
+                ctx.beginPath();
+                ctx.arc(x + 25, y + 35, 25, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#ff0040';
+                ctx.font = 'bold 14px Cairo';
+                ctx.textAlign = 'center';
+                ctx.fillText('BOSS', x + 25, y + 40);
+                ctx.textAlign = 'start';
+                return;
+            }
+
+            const p = currentLevelData.portal;
+            const x = p.x - camera.x;
+            const y = p.y - camera.y;
+            if (x + 60 < 0 || x - 10 > GAME_WIDTH) return;
+
+            const pulse = Math.sin(Date.now() / 300) * 6;
+            const rotate = Date.now() / 500;
+
+            ctx.fillStyle = 'rgba(0, 212, 255, 0.2)';
+            ctx.beginPath();
+            ctx.arc(x + 25, y + 35, 35 + pulse, 0, Math.PI * 2);
+            ctx.fill();
+
+            for (let i = 3; i > 0; i--) {
+                ctx.fillStyle = `rgba(0, 212, 255, ${0.3 + i * 0.1})`;
+                ctx.beginPath();
+                ctx.arc(x + 25, y + 35, 8 + i * 6 + pulse * 0.3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.arc(x + 25, y + 35, 10, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#0088aa';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(x + 25, y + 35, 16, rotate, rotate + Math.PI * 1.5);
+            ctx.stroke();
+        }
+
+        function drawParticles() {
+            particles.forEach(p => {
+                ctx.globalAlpha = p.life;
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x - camera.x, p.y - camera.y, p.size, p.size);
+            });
+            ctx.globalAlpha = 1;
+        }
+
+        function drawFloatingTexts() {
+            floatingTexts.forEach(t => {
+                ctx.globalAlpha = t.life;
+                ctx.fillStyle = t.color;
+                ctx.font = `bold ${16 * t.scale}px Cairo`;
+                ctx.textAlign = 'center';
+                ctx.fillText(t.text, t.x - camera.x, t.y - camera.y);
+            });
+            ctx.globalAlpha = 1;
+            ctx.textAlign = 'start';
+        }
+
+        function drawBackground() {
+            const gradient = ctx.createLinearGradient(0, 0, 0, GAME_HEIGHT);
+            gradient.addColorStop(0, '#0a0a1a');
+            gradient.addColorStop(0.5, '#1a0a2e');
+            gradient.addColorStop(1, '#0a0a1a');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+            for (let i = 0; i < 60; i++) {
+                const sx = (i * 73 + camera.x * 0.1) % GAME_WIDTH;
+                const sy = (i * 37) % (GAME_HEIGHT - 150);
+                const brightness = Math.sin(Date.now() / 1000 + i) * 0.5 + 0.5;
+                ctx.fillStyle = `rgba(255, 255, 255, ${brightness * 0.8})`;
+                ctx.fillRect(sx, sy, 2, 2);
+            }
+
+            ctx.fillStyle = 'rgba(255, 255, 220, 0.1)';
+            ctx.beginPath();
+            ctx.arc(GAME_WIDTH - 100, 80, 50, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(255, 255, 220, 0.2)';
+            ctx.beginPath();
+            ctx.arc(GAME_WIDTH - 100, 80, 40, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#151525';
+            for (let i = -1; i < 10; i++) {
+                const mx = (i * 300 - camera.x * 0.2) % (GAME_WIDTH + 300);
+                ctx.beginPath();
+                ctx.moveTo(mx, GAME_HEIGHT);
+                ctx.lineTo(mx + 150, GAME_HEIGHT - 150);
+                ctx.lineTo(mx + 300, GAME_HEIGHT);
+                ctx.fill();
+            }
+        }
+
+        function drawDecorations() {
+            if (currentLevel === 2) {
+                for (let i = 200; i < currentLevelData.width; i += 400) {
+                    const x = i - camera.x;
+                    if (x > -20 && x < GAME_WIDTH + 20) {
+                        const flicker = Math.sin(Date.now() / 100 + i) * 3;
+                        ctx.fillStyle = 'rgba(255, 100, 0, 0.3)';
+                        ctx.beginPath();
+                        ctx.arc(x, currentLevelData.groundY - 40 + flicker, 15, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.fillStyle = '#ff6600';
+                        ctx.fillRect(x - 2, currentLevelData.groundY - 45 + flicker, 4, 12);
+                    }
+                }
+            }
+        }
+
+        // ==================== UI UPDATE ====================
+        function updateUI() {
+            const healthBar = document.getElementById('healthBar');
+            healthBar.innerHTML = '';
+            for (let i = 0; i < 3; i++) {
+                const heart = document.createElement('div');
+                heart.className = 'heart' + (i >= lives ? ' empty' : '') + (i === lives ? ' lost' : '');
+                healthBar.appendChild(heart);
+            }
+            document.getElementById('score').textContent = score;
+        }
+
+        // ==================== GAME LOOP ====================
+        function gameLoop() {
+            if (!gameRunning) return;
+
+            const shakeX = (Math.random() - 0.5) * screenShake;
+            const shakeY = (Math.random() - 0.5) * screenShake;
+            ctx.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+            ctx.save();
+            ctx.translate(shakeX, shakeY);
+
+            updatePlayer();
+            updateEnemies();
+            updateCoins();
+            updateSpikes();
+            updateProjectiles();
+            checkPortal();
+            updateParticles();
+            updateCamera();
+
+            drawBackground();
+            drawDecorations();
+            drawGround();
+            drawPlatforms();
+            drawSpikes();
+            drawPortal();
+            drawCoins();
+            drawEnemies();
+            drawBoss();
+            drawProjectiles();
+            drawPlayer();
+            drawAttackEffects();
+            drawParticles();
+            drawFloatingTexts();
+
+            ctx.restore();
+            updateUI();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // ==================== GAME STATES ====================
+        function startGame() {
+            gameState = 'playing';
+            score = 0;
+            lives = 3;
+            document.getElementById('uiOverlay').style.display = 'flex';
+            document.getElementById('touchControls').classList.add('active');
+            loadLevel(0);
+            gameRunning = true;
+            gameLoop();
+        }
+
+        function levelComplete() {
+            gameRunning = false;
+            gameState = 'levelComplete';
+
+            const totalCoins = currentLevelData.coins.length * 50;
+            const totalEnemies = currentLevelData.enemies.reduce((sum, e) => sum + (e.dead ? 200 : 0), 0);
+            const bossBonus = currentLevelData.boss && currentLevelData.boss.dead ? 1000 : 0;
+            const maxScore = totalCoins + totalEnemies + bossBonus;
+            const stars = Math.min(3, Math.max(1, Math.ceil((score / maxScore) * 3)));
+
+            document.getElementById('levelScore').textContent = 'النقاط: ' + score;
+            document.getElementById('levelStory').textContent = levelStories[currentLevel] || '';
+
+            document.getElementById('star1').className = 'star' + (stars >= 1 ? ' earned' : '');
+            document.getElementById('star2').className = 'star' + (stars >= 2 ? ' earned' : '');
+            document.getElementById('star3').className = 'star' + (stars >= 3 ? ' earned' : '');
+
+            document.getElementById('levelCompleteScreen').classList.remove('hidden');
+
+            setTimeout(() => {
+                document.getElementById('star1').style.display = 'inline';
+            }, 500);
+            setTimeout(() => {
+                if (stars >= 2) document.getElementById('star2').style.display = 'inline';
+            }, 800);
+            setTimeout(() => {
+                if (stars >= 3) document.getElementById('star3').style.display = 'inline';
+            }, 1100);
+        }
+
+        function nextLevel() {
+            document.getElementById('levelCompleteScreen').classList.add('hidden');
+
+            if (currentLevel >= levels.length - 1) {
+                victory();
+            } else {
+                loadLevel(currentLevel + 1);
+                gameRunning = true;
+                gameLoop();
+            }
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            gameState = 'gameOver';
+            document.getElementById('finalScore').textContent = 'النقاط: ' + score;
+            document.getElementById('gameOverScreen').classList.remove('hidden');
+        }
+
+        function victory() {
+            gameState = 'victory';
+            document.getElementById('victoryText').textContent = 
+                'لقد استعدت جوهرة الساكورا وانقذت القرية! كينجي أصبح أسطورة حقيقية.';
+            document.getElementById('victoryScore').textContent = 'النقاط النهائية: ' + score;
+            document.getElementById('victoryScreen').classList.remove('hidden');
+        }
+
+        function restartGame() {
+            document.getElementById('gameOverScreen').classList.add('hidden');
+            document.getElementById('victoryScreen').classList.add('hidden');
+            document.getElementById('levelCompleteScreen').classList.add('hidden');
+            startGame();
+        }
+
+        function showMainMenu() {
+            document.getElementById('gameOverScreen').classList.add('hidden');
+            document.getElementById('startScreen').classList.remove('hidden');
+            document.getElementById('uiOverlay').style.display = 'none';
+            document.getElementById('touchControls').classList.remove('active');
+            gameState = 'menu';
+        }
+
+        function showPauseMenu() {
+            gameRunning = false;
+            alert('اللعبة متوقفة. اضغط OK للاستمرار');
+            gameRunning = true;
+            gameLoop();
+        }
+
+        // ==================== INITIALIZATION ====================
+        function init() {
+            const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+            if (isMobile) {
+                document.getElementById('touchControls').classList.add('active');
+            }
+
+            drawBackground();
+            drawGround();
+        }
+
+        init();
+    </script>
+</body>
+</html>
